@@ -299,8 +299,6 @@ This repository is released under the [MIT License](LICENSE), except for `baseli
 
 See `baseline/Informer/LICENSE` and `baseline/Informer/NOTICE` for details.
 
-Third-party datasets and dependencies remain subject to their respective licenses and terms of use.
-
 ## 9. Citation
 
 If you find LCZFormer useful in your research, please cite our paper:
