@@ -1,0 +1,12 @@
+#!/usr/bin/env python3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+sys.argv = [sys.argv[0], "--model-type", "mlp", *sys.argv[1:]]
+
+from baseline.inference_lcz import main
+
+if __name__ == "__main__":
+    main()

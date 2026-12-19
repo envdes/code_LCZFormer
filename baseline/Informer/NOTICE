@@ -1,0 +1,18 @@
+This directory contains code derived from the Informer reference implementation:
+
+  Informer: Beyond Efficient Transformer for Long Sequence Time-Series Forecasting
+  Haoyi Zhou et al., AAAI 2021
+  https://github.com/zhouhaoyi/Informer2020
+
+The original code is licensed under the Apache License, Version 2.0 (see LICENSE
+in this directory). In accordance with Section 4(b) of that license:
+
+  - models/attn.py, models/embed.py, models/encoder.py, models/decoder.py and
+    utils/masking.py are derived from the original implementation and may contain
+    modifications by the LCZFormer authors.
+  - models/model.py was modified by the LCZFormer authors to add the LCZ-query
+    variant (temporal cross-attention, FiLM conditioning and inter-LCZ attention).
+  - train_lcz.py and inference_lcz.py were written by the LCZFormer authors to train
+    and evaluate the model on the LCZ benchmark.
+
+These files remain under the Apache License, Version 2.0.

@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+Third-party code
+
+The files under baseline/Informer/ are derived from the Informer reference
+implementation (Zhou et al., AAAI 2021, https://github.com/zhouhaoyi/Informer2020)
+and remain licensed under the Apache License, Version 2.0. See
+baseline/Informer/LICENSE and baseline/Informer/NOTICE. The MIT License above
+does not apply to those files.
