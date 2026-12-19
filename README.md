@@ -1,167 +1,324 @@
-# **(KDD'2027) LCZFormer: Learning Factorized Urban Surface–Climate Representations for Cross-City Urban Climate Emulation**
+# LCZFormer: Learning Factorized Urban Surface–Climate Representations for Cross-City Urban Climate Emulation
 
-### Authors: Yu Zhang, Jiyang Xia, Yuan Sun, Bo Liu, Xihan Yao, Fei Jiang, Junjie Yu, Mingfei Sun, **Zhonghua Zheng**\*
+**KDD 2027 | AI for Science Track**
+
+**Authors:** Yu Zhang, Jiyang Xia, Yuan Sun, Bo Liu, Xihan Yao, Fei Jiang, Junjie Yu, Mingfei Sun, **Zhonghua Zheng**\*
 
 \* Corresponding author
 
-**Paper DOI:** https://doi.org/10.1145/3862868.3871644
+**Paper:** [ACM Digital Library](https://doi.org/10.1145/3862868.3871644)
+
+**Data and Checkpoints:** [Baidu Netdisk](https://pan.baidu.com/s/16qM-5ggV7rHH4lT7eOpvKg) (Access code: `f9N5`, forthcoming)
 
 ![](./image/motivation.png)
 
-## Introduction
+## 1. Overview
 
-LCZFormer predicts hourly 2-m air temperature, specific humidity, and dew-point temperature for each Local Climate Zone (LCZ 1–10) of a city, from shared atmospheric forcing and LCZ surface descriptors. The objectives of this project are:
+This repository contains the official implementation of **LCZFormer**, a physics-informed deep learning framework for fine-grained urban climate emulation across heterogeneous urban environments.
 
-- Learn **factorized** representations of urban surface and atmospheric forcing that transfer **across cities**.
-- Model the interaction between LCZs with LCZ query embeddings, temporal cross-attention over a shared atmospheric encoder, and masked inter-LCZ self-attention.
-- Emulate urban climate under **future** conditions (2070–2074) with a forcing-residual output formulation.
+LCZFormer predicts hourly 2-m air temperature, specific humidity, and dew-point temperature for ten urban Local Climate Zones (LCZs 1–10) by factorizing shared atmospheric forcing and LCZ-specific surface characteristics.
+
+The framework is designed to:
+
+- Learn factorized representations of atmospheric forcing and urban surface characteristics for cross-city urban climate emulation.
+- Capture LCZ-specific responses and inter-LCZ dependencies through LCZ query embeddings, temporal cross-attention, and masked inter-LCZ self-attention.
+- Support urban climate emulation under future climate conditions (2070–2074) through a forcing-residual prediction formulation.
 
 ![](./image/pipeline.png)
 
-## Description
+## 2. Repository Structure
 
-```python
-├── baseline    # baseline models: LightGBM, MLP_CSB, Transformer, LSTNet, Informer
-├── config      # example model configuration
-├── image       # figures
-├── main        # unified training, inference, evaluation, and data processing scripts
-├── scripts     # smoke test on synthetic data
-├── src         # LCZFormer code (model, data loader, training pipeline, metrics)
-├── utils       # tools
+```text
+LCZFormer/
+├── baseline/       # Baseline model implementations
+├── config/         # Example model configurations
+├── image/          # Framework and motivation figures
+├── main/           # Training, inference, evaluation, and data processing
+├── scripts/        # Smoke tests using synthetic data
+├── src/            # Core LCZFormer implementation
+├── utils/          # Utility functions
 ├── LICENSE
 ├── README.md
 └── requirements.txt
 ```
 
-| Location | Purpose |
+| File | Description |
 | --- | --- |
-| `src/UCformer.py` | `LCZTransformerModel`, including the LCZ-query variants and condition adapter |
-| `src/UCformer_blocks.py` | Attention blocks and prediction heads |
-| `src/dataloader_lcz.py` | Multi-city LCZ data loading, masks, feature sets, normalization |
-| `src/lcz_pipeline.py` | Residual targets, losses, and training/evaluation utilities |
-| `src/eval_utils.py` | Timestamp alignment, prediction aggregation, metrics |
-| `main/train.py` | Unified training entry point for all models |
-| `main/inference.py` | Unified inference and prediction export |
-| `main/evaluate.py` | City-by-LCZ RMSE, MAE and MESS from prediction files |
-| `main/build_lczformer_1h_parquet_from_h0.py` | Builds the LCZ parquet dataset from CLMU outputs |
-| `main/prebuild_lcz_sequence_cache.py` | Optional sequence caching |
+| `src/UCformer.py` | LCZFormer architecture, LCZ query variants, and conditioning adapter |
+| `src/UCformer_blocks.py` | Attention modules and prediction heads |
+| `src/dataloader_lcz.py` | Multi-city data loading, masking, feature selection, and normalization |
+| `src/lcz_pipeline.py` | Residual target formulation, loss functions, and training utilities |
+| `src/eval_utils.py` | Temporal alignment, prediction aggregation, and evaluation metrics |
+| `main/train.py` | Unified training entry point |
+| `main/inference.py` | Model inference and prediction export |
+| `main/evaluate.py` | City- and LCZ-level evaluation |
+| `main/build_lczformer_1h_parquet_from_h0.py` | Dataset construction from CLMU simulation outputs |
+| `main/prebuild_lcz_sequence_cache.py` | Optional sequence caching for efficient training |
 
-### Checkpoints:
+## 3. Data and Pretrained Checkpoints
 
-Pretrained checkpoints are not included in this repository. Train a model with the commands below and save it with `--save-path`.
+The processed datasets and pretrained model checkpoints will be made available through the following external repository due to their large file sizes.
 
-### Datasets:
+| Resource | Download |
+| --- | --- |
+| Processed LCZ-level datasets and pretrained checkpoints | [Baidu Netdisk](https://pan.baidu.com/s/16qM-5ggV7rHH4lT7eOpvKg) |
+| Access code | `f9N5` |
 
-The processed six-city CLMU/LCZ dataset is not included in this repository. `--datapath` must point to a processed dataset with `metadata.json`, per-city metadata, and per-city parquet splits:
+The data and checkpoints are not included directly in this GitHub repository.
 
+### 3.1. Datasets
+
+The dataset covers six geographically and climatically diverse cities: London, New York, Rome, São Paulo, Shanghai, and Singapore.
+
+The processed dataset is organized into four chronological subsets:
+
+| Split | Period | Purpose |
+| --- | --- | --- |
+| Training | 2020–2044 | Model training |
+| Validation | 2045–2049 | Model selection |
+| Testing | 2050–2054 | Temporal generalization |
+| Future | 2070–2074 | Future climate emulation |
+
+After downloading and extracting the dataset, ensure that the data directory contains `metadata.json`, the corresponding city-level metadata, and the following per-city parquet files:
+
+```text
+<datapath>/<city>/parquet/
+├── train.parquet
+├── val.parquet
+├── test.parquet
+└── future_2070to2074_test.parquet
 ```
-<datapath>/<city>/parquet/train.parquet                        # 2020–2044
-<datapath>/<city>/parquet/val.parquet                          # 2045–2049
-<datapath>/<city>/parquet/test.parquet                         # 2050–2054
-<datapath>/<city>/parquet/future_2070to2074_test.parquet       # 2070–2074 (optional)
+
+The future climate split is optional for standard training and evaluation.
+
+Alternatively, the processed datasets can be constructed from CLMU simulation outputs, urban surface characteristics, and atmospheric forcing using:
+
+```text
+main/build_lczformer_1h_parquet_from_h0.py
 ```
 
-`main/build_lczformer_1h_parquet_from_h0.py` builds these files from CLMU simulation outputs, surface data, and atmospheric forcing, which must be supplied separately.
+The required raw inputs must be obtained separately.
 
-## Environment Setup
+### 3.2. Pretrained Checkpoints
 
-We recommend installing in a virtual environment from PyPI or Conda (Python 3.10 or newer). Install a PyTorch build for your hardware first, then run:
+Pretrained LCZFormer checkpoints will be provided through the download link above.
 
-```python
-# conda
-conda create -n yourenv python==3.10.13
-conda activate yourenv
+Once available, download the checkpoint and specify its local path using the `--checkpoint` argument during inference.
+
+Users can also train their own models from scratch and save the resulting checkpoints using `--save-path`.
+
+## 4. Environment Setup
+
+We recommend using Python 3.10 and an isolated Conda environment.
+
+```bash
+conda create -n lczformer python=3.10.13 -y
+conda activate lczformer
+```
+
+Install the appropriate PyTorch version for your hardware and CUDA environment by following the [official PyTorch installation instructions](https://pytorch.org/get-started/locally/).
+
+Then install the remaining dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-## Running experiments
+All subsequent commands should be executed from the repository root.
 
-All commands are run from the repository root. Available models: `lczformer`, `transformer`, `mlp`, `lstnet`, `informer`, `lightgbm`. Model-specific options are listed with `--help` (e.g. `python main/train.py --model informer --help`).
+## 5. Running Experiments
 
-### **Training:**
+The repository provides a unified interface for LCZFormer and five baseline models.
 
-> **LCZFormer**
+| Model | Command-line identifier |
+| --- | --- |
+| LCZFormer | `lczformer` |
+| Transformer | `transformer` |
+| MLP_CSB | `mlp` |
+| LSTNet_modified | `lstnet` |
+| Informer_modified | `informer` |
+| LightGBM | `lightgbm` |
 
-```python
-python main/train.py --model lczformer --config config/lczformer_example.json \
-  --datapath /your/data/path/ --save-path checkpoints/lczformer.pt
+Model-specific arguments can be inspected using:
+
+```bash
+python main/train.py --model lczformer --help
 ```
 
-> **MLP_CSB / Transformer / LSTNet_modified / Informer_modified**
+### 5.1. Training
 
-```python
-python main/train.py --model mlp         --datapath /your/data/path/ --save-path checkpoints/mlp.pt
-python main/train.py --model transformer --datapath /your/data/path/ --save-path checkpoints/transformer.pt
-python main/train.py --model lstnet      --datapath /your/data/path/ --save-path checkpoints/lstnet.pt
-python main/train.py --model informer    --datapath /your/data/path/ --save-path checkpoints/informer.pt
+**LCZFormer**
+
+```bash
+python main/train.py \
+    --model lczformer \
+    --config config/lczformer_example.json \
+    --datapath /your/data/path/ \
+    --save-path checkpoints/lczformer.pt
 ```
 
-> **LightGBM**
+**MLP_CSB**
 
-```python
-python main/train.py --model lightgbm --datapath /your/data/path/ --model-dir checkpoints/lightgbm
+```bash
+python main/train.py \
+    --model mlp \
+    --datapath /your/data/path/ \
+    --save-path checkpoints/mlp.pt
 ```
 
-Note: `config/lczformer_example.json` is an illustrative configuration; command-line arguments override the values in the config file.
+**Transformer**
 
-### **Inference:**
-
-> **LCZFormer**
-
-```python
-python main/inference.py --model lczformer --datapath /your/data/path/ \
-  --checkpoint checkpoints/lczformer.pt \
-  --save-predictions outputs/lczformer_pred.parquet --save-metrics outputs/lczformer_metrics.json
+```bash
+python main/train.py \
+    --model transformer \
+    --datapath /your/data/path/ \
+    --save-path checkpoints/transformer.pt
 ```
 
-> **Baselines** (replace `mlp` with `transformer`, `lstnet` or `informer`)
+**LSTNet**
 
-```python
-python main/inference.py --model mlp --datapath /your/data/path/ \
-  --checkpoint checkpoints/mlp.pt --save-predictions outputs/mlp_pred.parquet
+```bash
+python main/train.py \
+    --model lstnet \
+    --datapath /your/data/path/ \
+    --save-path checkpoints/lstnet.pt
 ```
 
-> **LightGBM**
+**Informer**
 
-```python
-python main/inference.py --model lightgbm --datapath /your/data/path/ \
-  --model-dir checkpoints/lightgbm --save-predictions outputs/lightgbm_pred.parquet
+```bash
+python main/train.py \
+    --model informer \
+    --datapath /your/data/path/ \
+    --save-path checkpoints/informer.pt
 ```
 
-### **Evaluation (RMSE / MAE / MESS by city and LCZ):**
+**LightGBM**
 
-```python
-python main/evaluate.py --predictions outputs/lczformer_pred.parquet --dataset-root /your/data/path/ \
-  --output-csv outputs/lczformer_eval.csv --output-json outputs/lczformer_eval.json --has-timestamps
+```bash
+python main/train.py \
+    --model lightgbm \
+    --datapath /your/data/path/ \
+    --model-dir checkpoints/lightgbm
 ```
 
-Pass `--has-timestamps` for LCZFormer, Informer and LightGBM predictions.
+**Note:** `config/lczformer_example.json` provides an illustrative configuration. Explicit command-line arguments override the corresponding configuration values.
 
-### Generalize to urban future climate (2070-2074 datasets)
+### 5.2. Inference
 
-Note: place `future_2070to2074_test.parquet` in each city's `parquet/` folder under `/your/data/path/`.
+**LCZFormer**
 
-> **LCZFormer**
-
-```python
-python main/inference.py --model lczformer --datapath /your/data/path/ \
-  --checkpoint checkpoints/lczformer.pt --test-split future_2070to2074_test \
-  --save-predictions outputs/lczformer_future_pred.parquet
+```bash
+python main/inference.py \
+    --model lczformer \
+    --datapath /your/data/path/ \
+    --checkpoint checkpoints/lczformer.pt \
+    --save-predictions outputs/lczformer_pred.parquet \
+    --save-metrics outputs/lczformer_metrics.json
 ```
 
+**Neural Network Baselines**
 
-## License
+```bash
+python main/inference.py \
+    --model mlp \
+    --datapath /your/data/path/ \
+    --checkpoint checkpoints/mlp.pt \
+    --save-predictions outputs/mlp_pred.parquet
+```
 
-This repository is released under the [MIT License](LICENSE), except for `baseline/Informer/`, which is derived from the [Informer reference implementation](https://github.com/zhouhaoyi/Informer2020) and remains under the Apache License 2.0 (see `baseline/Informer/LICENSE` and `baseline/Informer/NOTICE`).
+Replace `mlp` and the corresponding checkpoint with `transformer`, `lstnet`, or `informer` to evaluate other neural network baselines.
 
-## Citation
+**LightGBM**
 
-```latex
+```bash
+python main/inference.py \
+    --model lightgbm \
+    --datapath /your/data/path/ \
+    --model-dir checkpoints/lightgbm \
+    --save-predictions outputs/lightgbm_pred.parquet
+```
+
+### 5.3. Evaluation
+
+The evaluation pipeline computes city- and LCZ-level performance metrics, including:
+
+- Root Mean Square Error (RMSE)
+- Mean Absolute Error (MAE)
+- Mean Error Skill Score (MESS)
+
+```bash
+python main/evaluate.py \
+    --predictions outputs/lczformer_pred.parquet \
+    --dataset-root /your/data/path/ \
+    --output-csv outputs/lczformer_eval.csv \
+    --output-json outputs/lczformer_eval.json \
+    --has-timestamps
+```
+
+Use `--has-timestamps` for LCZFormer, Informer, and LightGBM prediction files containing explicit timestamps.
+
+The evaluation results are exported in CSV and JSON formats for subsequent analysis.
+
+### 5.4. Future Climate Emulation
+
+LCZFormer supports urban climate emulation under future atmospheric forcing for 2070–2074.
+
+Ensure that `future_2070to2074_test.parquet` is available in the `parquet/` directory of each city.
+
+```bash
+python main/inference.py \
+    --model lczformer \
+    --datapath /your/data/path/ \
+    --checkpoint checkpoints/lczformer.pt \
+    --test-split future_2070to2074_test \
+    --save-predictions outputs/lczformer_future_pred.parquet
+```
+
+This experiment applies the trained emulator to future climate conditions without additional training.
+
+## 6. Reproducibility
+
+The repository provides the core model implementation, baseline models, dataset construction scripts, training and inference pipelines, and evaluation utilities.
+
+To reproduce the experiments, users should follow the temporal data splits, model configurations, preprocessing procedures, and evaluation protocols described in the paper.
+
+The example configuration is intended to demonstrate model usage and may differ from the exact hyperparameter settings used in the reported experiments.
+
+Processed datasets and pretrained checkpoints will be released through the external download link provided in Section 3.
+
+## 7. Acknowledgements
+
+This work was supported by the Natural Environment Research Council (NERC) [grant number UKRI1294].
+
+This research was also supported by the NVIDIA Academic Grant Program, with computational resources provided by two NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition GPUs.
+
+## 8. License
+
+This repository is released under the [MIT License](LICENSE), except for `baseline/Informer/`, which is derived from the [Informer reference implementation](https://github.com/zhouhaoyi/Informer2020) and remains subject to the Apache License 2.0.
+
+See `baseline/Informer/LICENSE` and `baseline/Informer/NOTICE` for details.
+
+Third-party datasets and dependencies remain subject to their respective licenses and terms of use.
+
+## 9. Citation
+
+If you find LCZFormer useful in your research, please cite our paper:
+
+```bibtex
 @inproceedings{zhang2027lczformer,
-    title={LCZFormer: Learning Factorized Urban Surface--Climate Representations for Cross-City Urban Climate Emulation},
-    author={Yu Zhang and Jiyang Xia and Yuan Sun and Bo Liu and Xihan Yao and Fei Jiang and Junjie Yu and Mingfei Sun and Zhonghua Zheng},
-    booktitle={Proceedings of the 33rd ACM SIGKDD Conference on Knowledge Discovery and Data Mining},
-    year={2027},
-    doi={10.1145/3862868.3871644}
+    title     = {LCZFormer: Learning Factorized Urban Surface--Climate
+                 Representations for Cross-City Urban Climate Emulation},
+    author    = {Yu Zhang and Jiyang Xia and Yuan Sun and Bo Liu
+                 and Xihan Yao and Fei Jiang and Junjie Yu
+                 and Mingfei Sun and Zhonghua Zheng},
+    booktitle = {Proceedings of the 33rd ACM SIGKDD Conference
+                 on Knowledge Discovery and Data Mining},
+    year      = {2027},
+    doi       = {10.1145/3862868.3871644}
 }
 ```
+
+## 10. Contact
+
+For questions, suggestions, or issues regarding the implementation, please open an issue in this repository or contact the corresponding author.
