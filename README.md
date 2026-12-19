@@ -149,14 +149,6 @@ python main/inference.py --model lczformer --datapath /your/data/path/ \
   --save-predictions outputs/lczformer_future_pred.parquet
 ```
 
-### Smoke test (no real data needed)
-
-Every model (training, inference, evaluation) can be run end to end on synthetic data with the same schema:
-
-```python
-python scripts/smoke_test/make_synth_data.py /tmp/synth
-bash scripts/smoke_test/run_all.sh "$PWD" /tmp/synth /tmp/smoke_out
-```
 
 ## License
 
